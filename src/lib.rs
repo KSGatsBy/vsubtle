@@ -539,12 +539,20 @@ macro_rules! to_signed_int {
 
 macro_rules! generate_integer_conditional_select {
     ($($t:tt)*) => ($(
+        #[verus_verify]
         impl ConditionallySelectable for $t {
             #[inline]
             fn conditional_select(a: &Self, b: &Self, choice: Choice) -> Self {
                 // if choice = 0, mask = (-0) = 0000...0000
                 // if choice = 1, mask = (-1) = 1111...1111
                 let mask = -(choice.unwrap_u8() as to_signed_int!($t)) as $t;
+                proof! {
+                    let x: $t = *a;
+                    let y: $t = *b;
+                    let m: $t = mask;
+                    assert(m == 0 ==> (x ^ (m & (x ^ y))) == x) by(bit_vector);
+                    assert(m == ((-1i8) as $t) ==> (x ^ (m & (x ^ y))) == y) by(bit_vector);
+                }
                 a ^ (mask & (a ^ b))
             }
 
@@ -553,6 +561,13 @@ macro_rules! generate_integer_conditional_select {
                 // if choice = 0, mask = (-0) = 0000...0000
                 // if choice = 1, mask = (-1) = 1111...1111
                 let mask = -(choice.unwrap_u8() as to_signed_int!($t)) as $t;
+                proof! {
+                    let x: $t = *self;
+                    let y: $t = *other;
+                    let m: $t = mask;
+                    assert(m == 0 ==> (x ^ (m & (x ^ y))) == x) by(bit_vector);
+                    assert(m == ((-1i8) as $t) ==> (x ^ (m & (x ^ y))) == y) by(bit_vector);
+                }
                 *self ^= mask & (*self ^ *other);
             }
 
@@ -562,6 +577,13 @@ macro_rules! generate_integer_conditional_select {
                 // if choice = 1, mask = (-1) = 1111...1111
                 let mask = -(choice.unwrap_u8() as to_signed_int!($t)) as $t;
                 let t = mask & (*a ^ *b);
+                proof! {
+                    let x: $t = *a;
+                    let y: $t = *b;
+                    let m: $t = mask;
+                    assert(m == 0 ==> ((x ^ (m & (x ^ y))) == x && (y ^ (m & (x ^ y))) == y)) by(bit_vector);
+                    assert(m == ((-1i8) as $t) ==> ((x ^ (m & (x ^ y))) == y && (y ^ (m & (x ^ y))) == x)) by(bit_vector);
+                }
                 *a ^= t;
                 *b ^= t;
             }
@@ -596,6 +618,7 @@ impl ConditionallySelectable for cmp::Ordering {
     }
 }
 
+#[verus_verify]
 impl ConditionallySelectable for Choice {
     #[inline]
     fn conditional_select(a: &Self, b: &Self, choice: Choice) -> Self {
