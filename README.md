@@ -16,12 +16,14 @@ For choices whose raw tag is 0 or 1, the following proofs use the contracts of `
 - `conditional_select` specifies the first input for 0 and the second for 1. The default `conditional_assign` preserves the receiver for 0 and copies the other value for 1. The default `conditional_swap` preserves both values for 0 and exchanges them for 1.
 - The signed and unsigned 8-, 16-, 32- and 64-bit integer implementations satisfy all three contracts. The 128-bit implementations do too when the `i128` feature is enabled. The proofs cover both outputs of the swap.
 - `Choice::conditional_select` satisfies the selection contract by delegating to the verified `u8` implementation.
+- `CtOption<T>::conditional_select` selects both the payload and the tag from the first input for 0 and the second input for 1. Only the selector needs a valid tag.
+- `CtOption::map(f)` preserves the tag. For 1, the closure must accept the stored value and its postcondition relates that value to the new payload. For 0, the closure must accept every value allowed by the contract of `T::default()`. The new payload satisfies the closure's postcondition for some such default value.
 - `CtOption::unwrap_or(def)` returns the stored value for 1 and `def` for 0.
 - `CtOption::unwrap_or_else(f)` requires the precondition of `f` for both tags because the implementation always calls it. The result equals the stored value for 1 and satisfies the postcondition of `f` for 0.
 
 **Trust and limits**
 
-The proofs rely on Verus and `vstd` with no crate-local trusted code. The generic results require implementations that meet the trait contracts. The `ConditionallySelectable` implementations for `Ordering`, arrays and `CtOption<T>` remain unverified. The proofs do not establish a global invariant on `Choice` or constant-time behavior. `BlackBox::get`, the `black_box` optimization barrier and the remaining `CtOption` methods are outside this scope. `verikit.toml` records the invariants relied on for the 2 upstream `unsafe` audit sites in `src/lib.rs`.
+The proofs rely on Verus and `vstd` with no crate-local trusted code. The generic results require implementations that meet the trait contracts. The `ConditionallySelectable` implementations for `Ordering` and arrays remain unverified. The proofs do not establish a global invariant on `Choice` or constant-time behavior. `BlackBox::get`, the `black_box` optimization barrier, `Choice::not` and the remaining `CtOption` methods are outside this scope. `verikit.toml` records the invariants relied on for the 2 upstream `unsafe` audit sites in `src/lib.rs`.
 
 **Reproduce**
 

@@ -857,7 +857,10 @@ impl<T> CtOption<T> {
     pub fn is_none(&self) -> Choice {
         !self.is_some
     }
+}
 
+#[verus_verify]
+impl<T> CtOption<T> {
     /// Returns a `None` value if the option is `None`, otherwise
     /// returns a `CtOption` enclosing the value of the provided closure.
     /// The closure is given the enclosed value or, if the option is
@@ -867,6 +870,20 @@ impl<T> CtOption<T> {
     /// This operates in constant time, because the provided closure
     /// is always called.
     #[inline]
+    #[verus_spec(result =>
+        requires
+            self.spec_is_some().raw() == 0u8 || self.spec_is_some().raw() == 1u8,
+            self.spec_is_some().raw() == 1u8 ==> f.requires((self.spec_value(),)),
+            self.spec_is_some().raw() == 0u8 ==> (forall|d: T|
+                #[trigger] call_ensures(T::default, (), d) ==> f.requires((d,))),
+        ensures
+            result.spec_is_some() == self.spec_is_some(),
+            self.spec_is_some().raw() == 1u8 ==>
+                f.ensures((self.spec_value(),), result.spec_value()),
+            self.spec_is_some().raw() == 0u8 ==> (exists|d: T|
+                #[trigger] call_ensures(T::default, (), d)
+                    && f.ensures((d,), result.spec_value())),
+    )]
     pub fn map<U, F>(self, f: F) -> CtOption<U>
     where
         T: Default + ConditionallySelectable,
@@ -881,7 +898,9 @@ impl<T> CtOption<T> {
             self.is_some,
         )
     }
+}
 
+impl<T> CtOption<T> {
     /// Returns a `None` value if the option is `None`, otherwise
     /// returns the result of the provided closure. The closure is
     /// given the enclosed value or, if the option is `None`, it
@@ -940,6 +959,7 @@ impl<T> CtOption<T> {
     }
 }
 
+#[verus_verify]
 impl<T: ConditionallySelectable> ConditionallySelectable for CtOption<T> {
     fn conditional_select(a: &Self, b: &Self, choice: Choice) -> Self {
         CtOption::new(
