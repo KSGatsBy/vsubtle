@@ -645,36 +645,62 @@ where
     }
 }
 
-/// A type which can be conditionally negated in constant time.
-///
-/// # Note
-///
-/// A generic implementation of `ConditionallyNegatable` is provided
-/// for types `T` which are `ConditionallySelectable` and have `Neg`
-/// implemented on `&T`.
-//
-// #[inline] is specified on these function prototypes to signify that they
-#[allow(unused_attributes)] // should be in the actual implementation
-pub trait ConditionallyNegatable {
-    /// Negate `self` if `choice == Choice(1)`; otherwise, leave it
-    /// unchanged.
+verus! {
+    /// A type which can be conditionally negated in constant time.
     ///
-    /// This function should execute in constant time.
-    #[inline]
-    #[allow(unused_attributes)]
-    fn conditional_negate(&mut self, choice: Choice);
-}
+    /// # Note
+    ///
+    /// A generic implementation of `ConditionallyNegatable` is provided
+    /// for types `T` which are `ConditionallySelectable` and have `Neg`
+    /// implemented on `&T`.
+    //
+    // #[inline] is specified on these function prototypes to signify that they
+    #[allow(unused_attributes)] // should be in the actual implementation
+    pub trait ConditionallyNegatable {
+        /// Specifies when negating this value is permitted.
+        spec fn neg_requires(&self) -> bool;
 
-impl<T> ConditionallyNegatable for T
-where
-    T: ConditionallySelectable,
-    for<'a> &'a T: Neg<Output = T>,
-{
-    #[inline]
-    fn conditional_negate(&mut self, choice: Choice) {
-        // Need to cast to eliminate mutability
-        let self_neg: T = -(self as &T);
-        self.conditional_assign(&self_neg, choice);
+        /// Relates this value to a permitted result of negating it.
+        spec fn neg_ensures(&self, result: &Self) -> bool;
+
+        /// Negate `self` if `choice == Choice(1)`; otherwise, leave it
+        /// unchanged.
+        ///
+        /// This function should execute in constant time.
+        #[inline]
+        #[allow(unused_attributes)]
+        fn conditional_negate(&mut self, choice: Choice)
+            requires
+                choice.raw() == 0u8 || choice.raw() == 1u8,
+                old(self).neg_requires(),
+            ensures
+                choice.raw() == 0u8 ==> &*final(self) == &*old(self),
+                choice.raw() == 1u8 ==> old(self).neg_ensures(&*final(self)),
+        ;
+    }
+
+    impl<T> ConditionallyNegatable for T
+    where
+        T: ConditionallySelectable,
+        for<'a> &'a T: Neg<Output = T>,
+    {
+        /// Requires that reference negation is defined for this value.
+        open spec fn neg_requires(&self) -> bool {
+            <&T as vstd::std_specs::ops::NegSpec>::neg_req(self)
+        }
+
+        /// Specifies the postcondition of reference negation.
+        open spec fn neg_ensures(&self, result: &Self) -> bool {
+            <&T as vstd::std_specs::ops::NegSpec>::obeys_neg_spec()
+                ==> *result == <&T as vstd::std_specs::ops::NegSpec>::neg_spec(self)
+        }
+
+        #[inline]
+        fn conditional_negate(&mut self, choice: Choice) {
+            // Need to cast to eliminate mutability
+            let self_neg: T = -(self as &T);
+            self.conditional_assign(&self_neg, choice);
+        }
     }
 }
 

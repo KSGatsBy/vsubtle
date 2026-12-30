@@ -1,34 +1,34 @@
 {
-  "date": "2026-12-28",
+  "date": "2026-12-30",
   "files": {
     "lib.rs": {
       "budget": 210,
       "mainline_apis": 14,
       "proof_all": 14,
-      "proof_to_exec_ratio": 0.767,
-      "rust_mode": 515,
-      "spec_all": 55,
+      "proof_to_exec_ratio": 0.808,
+      "rust_mode": 513,
+      "spec_all": 66,
       "trusted": 0,
       "unplanned": 0,
-      "unverified": 120,
+      "unverified": 111,
       "verified_apis": 10,
-      "verified_exec": 90,
-      "verified_pct": 42.86
+      "verified_exec": 99,
+      "verified_pct": 47.14
     }
   },
-  "sha": "9f6983439e5879d068e28aa1a92370b0c8cf7a67",
+  "sha": "28c749a06cfff2789c91d8569ca3970a72983b5e",
   "totals": {
     "budget": 210,
     "mainline_apis": 14,
     "proof_all": 14,
-    "proof_to_exec_ratio": 0.767,
-    "rust_mode": 515,
-    "spec_all": 55,
+    "proof_to_exec_ratio": 0.808,
+    "rust_mode": 513,
+    "spec_all": 66,
     "trusted": 0,
     "unplanned": 0,
-    "unverified": 120,
+    "unverified": 111,
     "verified_apis": 10,
-    "verified_exec": 90,
-    "verified_pct": 42.86
+    "verified_exec": 99,
+    "verified_pct": 47.14
   }
 }
