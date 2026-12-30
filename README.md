@@ -20,7 +20,27 @@ For choices whose raw tag is 0 or 1, the following proofs use the contracts of `
 - `CtOption<T>::conditional_select` selects both the payload and the tag from the first input for 0 and the second input for 1. Only the selector needs a valid tag.
 - `CtOption::map(f)` preserves the tag. For 1, the closure must accept the stored value and its postcondition relates that value to the new payload. For 0, the closure must accept every value allowed by the contract of `T::default()`. The new payload satisfies the closure's postcondition for some such default value.
 - `CtOption::unwrap_or(def)` returns the stored value for 1 and `def` for 0.
-- `CtOption::unwrap_or_else(f)` requires the precondition of `f` for both tags because the implementation always calls it. The result equals the stored value for 1 and satisfies the postcondition of `f` for 0.
+- `CtOption::unwrap_or_else(f)` requires the precondition of `f` for both tags because the implementation always calls it. On normal return with tag 0, the result satisfies the postcondition of `f`. With tag 1, the result equals the stored value and there exists a value satisfying the postcondition of `f`. That fallback value may differ from the stored value.
+
+**Verified caller with a known tag**
+
+The caller supplies the fact that `tag.raw() == 1`. The contract of `CtOption::new` preserves both the tag and the payload, so `unwrap` can return the payload without an extra runtime check in the caller.
+
+```rust
+use subtle::{Choice, CtOption};
+use vstd::prelude::*;
+
+verus! {
+pub fn unwrap_known_some<T>(value: T, tag: Choice) -> (result: T)
+    requires tag.raw() == 1u8,
+    ensures result == value,
+{
+    CtOption::new(value, tag).unwrap()
+}
+}
+```
+
+The byte conversion `Choice::from(1u8)` has no verified contract establishing that its raw tag is 1. The example starts after the caller has established the tag independently.
 
 **Trust and limits**
 

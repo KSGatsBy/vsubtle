@@ -856,6 +856,7 @@ impl<T> CtOption<T> {
             f.requires(()),
         ensures
             self.spec_is_some().raw() == 1u8 ==> result == self.spec_value(),
+            self.spec_is_some().raw() == 1u8 ==> (exists|v: T| #[trigger] f.ensures((), v)),
             self.spec_is_some().raw() == 0u8 ==> f.ensures((), result),
     )]
     pub fn unwrap_or_else<F>(self, f: F) -> T
