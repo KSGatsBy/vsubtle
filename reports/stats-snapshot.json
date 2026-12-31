@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "files": {
     "lib.rs": {
       "budget": 210,
       "mainline_apis": 14,
       "proof_all": 14,
       "proof_to_exec_ratio": 0.818,
-      "rust_mode": 513,
+      "rust_mode": 524,
       "spec_all": 67,
       "trusted": 0,
       "unplanned": 0,
@@ -16,13 +16,13 @@
       "verified_pct": 47.14
     }
   },
-  "sha": "588e512f396d0e52746dd65639a052efaed6aa4b",
+  "sha": "8c3771d8ad7ba0f998e4f02d27e1e0b5ca7a237c",
   "totals": {
     "budget": 210,
     "mainline_apis": 14,
     "proof_all": 14,
     "proof_to_exec_ratio": 0.818,
-    "rust_mode": 513,
+    "rust_mode": 524,
     "spec_all": 67,
     "trusted": 0,
     "unplanned": 0,

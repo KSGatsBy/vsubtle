@@ -679,11 +679,15 @@ verus! {
         ;
     }
 
-    impl<T> ConditionallyNegatable for T
-    where
-        T: ConditionallySelectable,
-        for<'a> &'a T: Neg<Output = T>,
-    {
+} // verus!
+
+#[verus_verify]
+impl<T> ConditionallyNegatable for T
+where
+    T: ConditionallySelectable,
+    for<'a> &'a T: Neg<Output = T>,
+{
+    verus_trait_impl! {
         /// Requires that reference negation is defined for this value.
         open spec fn neg_requires(&self) -> bool {
             <&T as vstd::std_specs::ops::NegSpec>::neg_req(self)
@@ -694,13 +698,18 @@ verus! {
             <&T as vstd::std_specs::ops::NegSpec>::obeys_neg_spec()
                 ==> *result == <&T as vstd::std_specs::ops::NegSpec>::neg_spec(self)
         }
+    }
 
-        #[inline]
-        fn conditional_negate(&mut self, choice: Choice) {
-            // Need to cast to eliminate mutability
-            let self_neg: T = -(self as &T);
-            self.conditional_assign(&self_neg, choice);
-        }
+    #[inline]
+    #[verus_spec(
+        ensures
+            choice.raw() == 1u8 ==>
+                call_ensures(<&T as Neg>::neg, (&*old(self),), *final(self)),
+    )]
+    fn conditional_negate(&mut self, choice: Choice) {
+        // Need to cast to eliminate mutability
+        let self_neg: T = -(self as &T);
+        self.conditional_assign(&self_neg, choice);
     }
 }
 
@@ -905,6 +914,8 @@ impl<T> CtOption<T> {
                 #[trigger] call_ensures(T::default, (), d) ==> f.requires((d,))),
         ensures
             result.spec_is_some() == self.spec_is_some(),
+            self.spec_is_some().raw() == 1u8 ==> (exists|d: T|
+                #[trigger] call_ensures(T::default, (), d)),
             self.spec_is_some().raw() == 1u8 ==>
                 f.ensures((self.spec_value(),), result.spec_value()),
             self.spec_is_some().raw() == 0u8 ==> (exists|d: T|
